@@ -1,0 +1,25 @@
+# docker compose up --build   (requires a .env file; MONGO_URI / REDIS_URL are overridden below)
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/ai_email_agent
+      REDIS_URL: redis://redis:6379
+      QUEUE_MODE: redis
+    ports: ["5000:5000"]
+    depends_on: [mongo, redis]
+    restart: unless-stopped
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    # BullMQ requires noeviction so queued jobs are never dropped
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes: [redis-data:/data]
+    restart: unless-stopped
+volumes:
+  mongo-data:
+  redis-data:

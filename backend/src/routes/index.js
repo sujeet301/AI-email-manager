@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import auth from './auth.js';
+import users from './users.js';
+import gmail from './gmail.js';
+import emails from './emails.js';
+import ai from './ai.js';
+import automations from './automations.js';
+import analytics from './analytics.js';
+import notifications from './notifications.js';
+import settings from './settings.js';
+import docs from '../docs/swagger.js';
+
+const r = Router();
+r.get('/health', (_req, res) => res.json({ success: true, status: 'ok', uptime: process.uptime() }));
+r.use('/docs', docs);
+r.use('/auth', auth);
+r.use('/users', users);
+r.use('/gmail', gmail);
+r.use('/emails', emails);
+r.use('/ai', ai);
+r.use('/automations', automations);
+r.use('/analytics', analytics);
+r.use('/notifications', notifications);
+r.use('/settings', settings);
+export default r;

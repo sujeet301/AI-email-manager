@@ -1,0 +1,99 @@
+PASS tests/platform.test.js (8.22 s)
+  incremental Gmail sync (history API)
+    ✓ applies label changes and new inbox mail; advances historyId (103 ms)
+    ✓ expired history falls back to a list sync (39 ms)
+  background pipeline: sync -> notify -> classify -> automate
+    ✓ new mail is classified and triggers rules; autoClassify=false skips AI (813 ms)
+  analytics
+    ✓ overview + trends reflect stored data; isolated per user (670 ms)
+  notifications
+    ✓ list, unread count, read, read-all, delete, isolation (658 ms)
+  settings
+    ✓ validated, partial and nested updates; notification toggles are honoured (353 ms)
+  users
+    ✓ profile, password change (revokes sessions), account deletion cascades (2277 ms)
+  socket.io realtime
+    ✓ requires a valid token and delivers only to the owner (886 ms)
+  scheduler
+    ✓ localHour handles timezones and invalid zones (1 ms)
+    ✓ daily summary is created once per day at the user-local hour (314 ms)
+    ✓ enqueueSyncs syncs every active account (450 ms)
+  misc
+    ✓ health, docs, 404 and malformed JSON (21 ms)
+PASS tests/queue.test.js
+  BullMQ worker (real Redis)
+    ✓ jobs run on the worker; a duplicate jobId is processed once (1071 ms)
+    ✓ client errors (4xx) are not retried (411 ms)
+PASS tests/auth.test.js
+  ✓ crypto roundtrip (2 ms)
+  auth
+    ✓ register validates input (19 ms)
+    ✓ register + duplicate (384 ms)
+    ✓ login wrong password rejected, right accepted (613 ms)
+    ✓ protected route (10 ms)
+    ✓ refresh rotates; reuse is rejected (29 ms)
+    ✓ NoSQL operator injection is neutralised (3 ms)
+    ✓ logout (324 ms)
+PASS tests/automation.test.js
+  rule API
+    ✓ invalid rules are rejected (including any "send email" action) (58 ms)
+    ✓ create, update, toggle, delete; other users get 404 (86 ms)
+  engine
+    ✓ classification triggers rule: flags, notifies, logs; runs only once per email (68 ms)
+    ✓ non-matching and disabled rules do not run; toggling on enables (68 ms)
+    ✓ matchMode any + operators (63 ms)
+    ✓ sender rule sets category and AI classification respects the override (69 ms)
+    ✓ generate_draft creates a draft and never sends (53 ms)
+    ✓ reminders stay hidden until due, then are delivered once (94 ms)
+    ✓ one failing action does not stop the others (partial) (57 ms)
+    ✓ dry run reports matches without executing; ownership enforced (37 ms)
+  unanswered detection
+    ✓ flags unanswered, skips replied and no-reply senders, triggers rules (78 ms)
+PASS tests/gmail.test.js
+  gmail connect
+    ✓ connect requires auth (8 ms)
+    ✓ callback with wrong nonce is rejected and stores nothing (19 ms)
+    ✓ successful connect stores encrypted tokens (24 ms)
+    ✓ refuses connect when no refresh token is returned (22 ms)
+    ✓ status never leaks tokens (12 ms)
+    ✓ refreshed tokens are persisted encrypted (10 ms)
+    ✓ cannot use or disconnect another user's account (25 ms)
+    ✓ disconnect revokes at Google and deletes account (15 ms)
+  google login
+    ✓ creates user, sets refresh cookie, refresh works (28 ms)
+    ✓ unverified google email is rejected (6 ms)
+PASS tests/ai.test.js
+  classification
+    ✓ validates + normalises AI output, flags urgency, notifies, and caches (79 ms)
+    ✓ invalid JSON is retried once, then 502 and nothing is stored (16 ms)
+    ✓ out-of-schema values are rejected (16 ms)
+    ✓ prompt-injection: email is delimited, tags escaped, guard in system prompt (17 ms)
+    ✓ long bodies are cut and quoted text removed before reaching the model (16 ms)
+    ✓ ownership: another user's email is 404 (14 ms)
+    ✓ classify-pending queues jobs that classify unclassified emails (88 ms)
+  summaries
+    ✓ email summary extracts deadlines/actions and is cached (30 ms)
+    ✓ thread summary and explain (21 ms)
+  reply drafts
+    ✓ generating a reply creates a draft and never sends (18 ms)
+    ✓ edit, regenerate, rewrite, list (49 ms)
+    ✓ only the owner can touch a draft (37 ms)
+    ✓ sending needs explicit confirmation and happens exactly once (30 ms)
+    ✓ a failed send returns the draft to editable state (26 ms)
+    ✓ delete (19 ms)
+PASS tests/emails.test.js
+  ✓ sync stores metadata once; resync is deduplicated (57 ms)
+  ✓ list: pagination, unread filter, newest first, user isolation (52 ms)
+  ✓ detail fetches full once, caches text and attachment metadata (38 ms)
+  ✓ another user cannot read, reply to or modify someone's email (45 ms)
+  ✓ thread endpoint returns messages (20 ms)
+  ✓ send requires explicit confirmation and blocks header injection (34 ms)
+  ✓ reply threads correctly and goes to Reply-To (19 ms)
+  ✓ read/unread/archive update Gmail labels and DB (71 ms)
+  ✓ search passes query to Gmail and returns cached docs (20 ms)
+  ✓ revoked Google access maps to 409 and flags the account (17 ms)
+Test Suites: 7 passed, 7 total
+Tests:       68 passed, 68 total
+Snapshots:   0 total
+Time:        24.567 s, estimated 26 s
+Ran all test suites.

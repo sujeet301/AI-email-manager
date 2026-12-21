@@ -23,7 +23,7 @@ Required: `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (32+ chars), `T
 |---|---|
 | Register/login/refresh rotation/logout, protected routes, reuse detection | Tested |
 | Google login, Gmail connect/disconnect, encrypted tokens, token refresh persistence | Tested with mocked Google |
-| Inbox sync (first list sync + incremental history sync), list/filter/paginate, detail, thread, search, send, reply/reply-all, read/unread, archive, bulk | Tested with mocked Gmail |
+| Inbox sync (first list sync + incremental history sync), list with classification join and filters (important, urgent, category, search, sort by priority), detail, thread, search, send, reply/reply-all, read/unread, archive, bulk | Tested with mocked Gmail |
 | AI classification, summaries (+ dates/deadlines/actions/open questions), thread summary, explain, reply drafts (generate / edit / regenerate / rewrite / send / delete) | Tested with mocked AI |
 | Output validation, invalid-JSON retry, prompt-injection delimiting, caching / no re-classification | Tested |
 | Automation rules CRUD, engine, 8 actions, execution logs, dry run, duplicate-run protection, partial failures | Tested |
@@ -82,7 +82,7 @@ npm test
 ```
 Uses `mongodb-memory-server`. If it cannot download MongoDB (offline / restricted network), point it at an installed binary: `MONGOMS_SYSTEM_BINARY=/path/to/mongod MONGOMS_VERSION=<its version> npm test`.
 The BullMQ test starts a local `redis-server` and is skipped unless `REDIS_SERVER_BIN=/path/to/redis-server` is set.
-Last run: 7 suites, 68 tests, all passing (`docs/TEST_RESULTS.txt`).
+Last run: 8 suites, 76 tests, all passing (`docs/TEST_RESULTS.txt`).
 
 ## Deployment
 1. **Environment:** set `NODE_ENV=production`, strong random secrets, `CLIENT_URL` (exact frontend origin), the Google redirect URIs for your HTTPS domain, `QUEUE_MODE=redis`, `REDIS_URL`, `MONGO_URI`. In production cookies are `secure`, so serve the API over HTTPS (behind a reverse proxy; `trust proxy` is already set to 1).

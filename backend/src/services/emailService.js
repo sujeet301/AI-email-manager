@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import { Email, MAX_BODY, hashBody } from '../models/Email.js';
+import { EmailClassification } from '../models/EmailClassification.js';
 import { EmailThread } from '../models/EmailThread.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getAuthorizedClient, markRevoked } from './gmail/accountService.js';
@@ -116,19 +118,55 @@ export async function hasReplied(userId, email) {
   });
 }
 
+const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Adds each email's AI classification (or null) so the UI can show category / priority without extra calls.
+async function attachClassifications(items, userId) {
+  const cls = await EmailClassification.find({ user: userId, email: { $in: items.map((i) => i._id) } });
+  const byEmail = new Map(cls.map((c) => [String(c.email), c]));
+  return items.map((i) => ({ ...(i.toObject?.() ?? i), classification: byEmail.get(String(i._id)) || null }));
+}
+
 export async function list(userId, q) {
-  const filter = { user: userId };
-  if (q.accountId) filter.account = q.accountId;
+  const filter = { user: new mongoose.Types.ObjectId(userId) };
+  if (q.accountId) filter.account = new mongoose.Types.ObjectId(q.accountId);
   if (q.folder === 'inbox') filter.isArchived = false;
   if (q.folder === 'archived') filter.isArchived = true;
   if (q.unread) filter.isRead = false;
   if (q.from) filter['from.email'] = q.from;
   if (q.awaitingReply) filter.awaitingReply = true;
-  const [items, total] = await Promise.all([
-    Email.find(filter).sort({ receivedAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit),
-    Email.countDocuments(filter),
+  if (q.search) {
+    const rx = new RegExp(escapeRx(q.search), 'i');
+    filter.$or = [{ subject: rx }, { 'from.email': rx }, { 'from.name': rx }, { snippet: rx }];
+  }
+  const skip = (q.page - 1) * q.limit;
+  const paginate = (total) => ({ page: q.page, limit: q.limit, total, pages: Math.ceil(total / q.limit) });
+
+  const cm = {};
+  if (q.important) cm['classification.isImportant'] = true;
+  if (q.urgent) cm['classification.isUrgent'] = true;
+  if (q.category) cm['classification.category'] = q.category;
+  const filtersByClass = Object.keys(cm).length > 0;
+
+  if (!filtersByClass && q.sort !== 'priority') {
+    const [docs, total] = await Promise.all([
+      Email.find(filter).sort({ receivedAt: q.sort === 'oldest' ? 1 : -1 }).skip(skip).limit(q.limit),
+      Email.countDocuments(filter),
+    ]);
+    return { items: await attachClassifications(docs, userId), pagination: paginate(total) };
+  }
+  const sort = q.sort === 'priority' ? { 'classification.priority': -1, receivedAt: -1 } : { receivedAt: q.sort === 'oldest' ? 1 : -1 };
+  const [r] = await Email.aggregate([
+    { $match: filter },
+    { $lookup: { from: EmailClassification.collection.name, localField: '_id', foreignField: 'email', as: 'classification' } },
+    { $unwind: { path: '$classification', preserveNullAndEmptyArrays: !filtersByClass } },
+    ...(filtersByClass ? [{ $match: cm }] : []),
+    { $facet: {
+      items: [{ $sort: sort }, { $skip: skip }, { $limit: q.limit }, { $project: { bodyText: 0, references: 0, analysis: 0 } }],
+      total: [{ $count: 'n' }],
+    } },
   ]);
-  return { items, pagination: { page: q.page, limit: q.limit, total, pages: Math.ceil(total / q.limit) } };
+  return { items: r.items.map((i) => ({ ...i, classification: i.classification || null })), pagination: paginate(r.total[0]?.n || 0) };
 }
 
 // Fetches the full message once and caches plain text + attachment metadata.
@@ -148,8 +186,15 @@ async function ensureFull(gmail, email) {
 
 export async function getDetail(userId, id) {
   const email = await getOwned(userId, id, '+bodyText');
-  await withGmail(userId, email.account, (gmail) => ensureFull(gmail, email));
+  // Cached body: no Gmail call (works offline and after the account was revoked)
+  if (!(email.bodyFetchedAt && email.bodyText !== undefined)) await withGmail(userId, email.account, (gmail) => ensureFull(gmail, email));
   return email;
+}
+
+export async function getDetailWithClassification(userId, id) {
+  const email = await getDetail(userId, id);
+  const classification = await EmailClassification.findOne({ user: userId, email: email._id });
+  return { email, classification };
 }
 
 export async function getThread(userId, id) {
@@ -186,7 +231,7 @@ export async function search(userId, { q, accountId, limit = 20, pageToken }) {
       const doc = toDoc(m, userId, account._id);
       have.set(doc.gmailId, await Email.findOneAndUpdate({ user: userId, gmailId: doc.gmailId }, { $setOnInsert: doc }, { upsert: true, new: true }));
     }
-    return { items: ids.map((i) => have.get(i)), nextPageToken: data.nextPageToken || null };
+    return { items: await attachClassifications(ids.map((i) => have.get(i)), userId), nextPageToken: data.nextPageToken || null };
   });
 }
 

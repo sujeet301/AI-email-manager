@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { stripTags } from '../utils/sanitize.js';
+import { CATEGORIES } from '../constants.js';
 
 const oid = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
@@ -14,6 +15,11 @@ export const listQuery = z.object({
   unread: bool.optional(),
   from: z.string().email().toLowerCase().optional(),
   awaitingReply: bool.optional(),
+  important: bool.optional(),
+  urgent: bool.optional(),
+  category: z.enum(CATEGORIES).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  sort: z.enum(['newest', 'oldest', 'priority']).default('newest'),
   accountId: oid.optional(),
 });
 export const syncBody = z.object({ accountId: oid.optional(), max: z.number().int().min(1).max(100).default(50), full: z.boolean().default(false), pageToken: z.string().max(500).optional() });

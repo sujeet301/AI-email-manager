@@ -1,6 +1,60 @@
-@import "tailwindcss";
-body { @apply bg-[#090d1a] text-slate-200 antialiased; font-family: "Segoe UI", system-ui, sans-serif; }
-.panel { @apply rounded-xl border border-blue-400/15 bg-white/[0.03] p-4; }
-.btn { @apply rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50; }
-.ghost { @apply rounded-lg border border-white/10 px-3 py-2 text-sm hover:border-cyan-400/60 disabled:opacity-50; }
-.field { @apply w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 outline-none focus:border-cyan-400; }
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 33% 97%; --foreground: 226 40% 10%;
+    --card: 0 0% 100%; --popover: 0 0% 100%;
+    --primary: 222 90% 52%; --primary-foreground: 0 0% 100%;
+    --secondary: 220 25% 93%; --accent: 220 30% 93%;
+    --muted: 220 25% 94%; --muted-foreground: 222 12% 38%;
+    --border: 220 20% 87%; --input: 220 20% 87%; --ring: 222 90% 52%;
+    --destructive: 0 72% 50%; --success: 152 60% 34%; --warning: 32 90% 42%;
+    --violet: 258 70% 55%; --cyan: 190 90% 36%;
+    --radius: 0.85rem;
+  }
+  .dark {
+    --background: 226 45% 4%; --foreground: 220 40% 94%;
+    --card: 226 38% 8%; --popover: 226 40% 7%;
+    --primary: 220 100% 62%; --primary-foreground: 0 0% 100%;
+    --secondary: 226 30% 13%; --accent: 226 30% 15%;
+    --muted: 226 28% 12%; --muted-foreground: 224 16% 64%;
+    --border: 226 26% 17%; --input: 226 26% 17%; --ring: 220 100% 62%;
+    --destructive: 0 75% 60%; --success: 152 60% 48%; --warning: 38 92% 56%;
+    --violet: 258 90% 68%; --cyan: 187 90% 56%;
+  }
+  * { @apply border-border; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    background-image:
+      radial-gradient(60rem 36rem at 8% -12%, hsl(var(--primary) / 0.10), transparent 62%),
+      radial-gradient(50rem 36rem at 105% 108%, hsl(var(--violet) / 0.08), transparent 60%);
+    background-attachment: fixed;
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  ::selection { background: hsl(var(--primary) / 0.35); }
+  :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background; }
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+}
+
+@layer components {
+  /* Glass panel: translucent card with a hairline highlight */
+  .glass {
+    background: hsl(var(--card) / 0.62);
+    backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid hsl(var(--border));
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04), 0 8px 30px -18px hsl(226 60% 2% / 0.7);
+  }
+  .light .glass, :root:not(.dark) .glass { background: hsl(var(--card) / 0.85); box-shadow: 0 1px 2px hsl(220 30% 20% / 0.06), 0 8px 24px -16px hsl(220 30% 20% / 0.18); }
+  .skeleton { position: relative; overflow: hidden; background: hsl(var(--muted)); border-radius: var(--radius); }
+  .skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent); animation: shimmer 1.6s infinite; }
+  /* The signal line: the one recurring brand motif (active nav, pipeline, AI loader) */
+  .signal { background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--cyan)), hsl(var(--violet)), hsl(var(--primary))); background-size: 200% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

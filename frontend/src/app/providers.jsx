@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { SocketProvider } from '@/context/SocketContext';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { BackendStartupGate } from '@/components/common/BackendStartupGate';
 
 function ThemedToaster() {
   const { theme } = useTheme();
@@ -18,12 +19,14 @@ export function AppProviders({ queryClient, children }) {
       <MotionConfig reducedMotion="user">
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>
-            <AuthProvider>
-              <SocketProvider>
-                {children}
-                <ThemedToaster />
-              </SocketProvider>
-            </AuthProvider>
+            <BackendStartupGate>
+              <AuthProvider>
+                <SocketProvider>
+                  {children}
+                  <ThemedToaster />
+                </SocketProvider>
+              </AuthProvider>
+            </BackendStartupGate>
           </TooltipProvider>
         </ThemeProvider>
       </MotionConfig>

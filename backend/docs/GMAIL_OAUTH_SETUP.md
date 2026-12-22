@@ -8,10 +8,13 @@ The backend uses one Google OAuth client for two flows: **connect Gmail** (`/api
 3. **OAuth consent screen:** user type *External*, fill in the app name and support email.
    - Add these scopes: `openid`, `email`, `profile`, and `https://www.googleapis.com/auth/gmail.modify`.
    - While the app is in **Testing**, add your Google accounts under **Test users**.
-4. **Credentials → Create credentials → OAuth client ID → Web application.** Add **Authorized redirect URIs**:
-   - `http://localhost:5000/api/gmail/callback`
-   - `http://localhost:5000/api/auth/google/callback`
-   - (production) the same two paths on your HTTPS API domain.
+4. **Google Auth Platform → Clients → Create client → Web application.** Add **Authorized redirect URIs** for every environment you use:
+   - Local Gmail connect: `http://localhost:5000/api/gmail/callback`
+   - Local Google login: `http://localhost:5000/api/auth/google/callback`
+   - Production Gmail connect: `https://YOUR-VERCEL-DOMAIN/api/gmail/callback`
+   - Production Google login: `https://YOUR-VERCEL-DOMAIN/api/auth/google/callback`
+
+   When the frontend is on Vercel and `frontend/vercel.json` proxies `/api/*` to Render, the production callback URLs must use the **Vercel origin**. Google sends the browser to Vercel, which proxies the callback to Render; this keeps the OAuth nonce and refresh cookies on the frontend's origin. Do not use the Render URL for production callbacks in this setup. Replace `YOUR-VERCEL-DOMAIN` with the exact deployed frontend hostname (for example, `mailpilot-ecru.vercel.app`). Google requires an exact match, including scheme, host, and path.
 5. Copy the client ID and secret into `.env`:
    ```
    GOOGLE_CLIENT_ID=...
@@ -19,7 +22,7 @@ The backend uses one Google OAuth client for two flows: **connect Gmail** (`/api
    GOOGLE_REDIRECT_URI=http://localhost:5000/api/gmail/callback
    GOOGLE_LOGIN_REDIRECT_URI=http://localhost:5000/api/auth/google/callback
    ```
-   The redirect URIs in `.env` must match the console entries **exactly** (scheme, host, port, path).
+   In Render production, set `GOOGLE_REDIRECT_URI` and `GOOGLE_LOGIN_REDIRECT_URI` to the matching Vercel URLs above. Set `CLIENT_URL` to the Vercel origin as well. The two production callback values must match the Google Cloud authorized redirect URI entries **exactly** (scheme, host, and path). Keep `GOOGLE_CLIENT_SECRET` only in the backend environment, never in Vercel's frontend variables or Git.
 
 ## 2. Scopes requested
 | Flow | Scopes |
@@ -40,6 +43,7 @@ Google login: send the browser to `GET /api/auth/google`. On success the backend
 
 ## 4. Common problems
 - **`redirect_uri_mismatch`**: the URI in `.env` differs from the console entry.
+- **Production `redirect_uri_mismatch` with Vercel + Render**: copy the `redirect_uri` shown in Google's error page exactly into **Google Auth Platform → Clients → your web client → Authorized redirect URIs**. Confirm Render's corresponding `GOOGLE_*_REDIRECT_URI` variable has that same value, then redeploy the backend. For Google login, the expected production path is `/api/auth/google/callback`; for Gmail connect, it is `/api/gmail/callback`.
 - **`access_denied` / "app not verified"**: add your account as a Test user.
 - **No refresh token**: the connect URL forces `prompt=consent`, but if the account already granted access, remove the app at <https://myaccount.google.com/permissions> and reconnect. The backend refuses to store an account without a refresh token.
 - **Connection stops after about 7 days**: Google expires refresh tokens for *External* apps left in **Testing** status. Reconnect, or publish the app.
